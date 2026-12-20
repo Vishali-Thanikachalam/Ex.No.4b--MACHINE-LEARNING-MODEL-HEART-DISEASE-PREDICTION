@@ -58,152 +58,97 @@ The dataset contains medical information about patients. Typical attributes incl
 9. Split the dataset into training and testing data.
 10. Apply feature scaling where required.
 
-### Code
-```python
-import pandas as pd
-import numpy as np
+## Program
 
-df = pd.read_csv("heart_disease.csv")
+```python
+from google.colab import drive
+drive.mount('/content/drive')
+
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
+from sklearn.svm import SVC
+from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, confusion_matrix
+
+# 1. Load dataset
+df = pd.read_csv('/content/drive/My Drive/heart_disease.csv')
 
 print(df.head())
-print(df.shape)
-print(df.info())
-print(df.isnull().sum())
-```
+print("Dataset Shape:", df.shape)
+df.info()
+print("Missing Values:\n", df.isnull().sum())
 
-## Separate Input and Output
-```python
-X = df.drop("target", axis=1)
-y = df["target"]
-```
-- `X` → Patient characteristics (features)
-- `y` → Heart disease prediction (target)
+# 2. Separate features and target
+X = df.drop('target', axis=1)
+y = df['target']
 
-### Train-Test Split
-```python
-from sklearn.model_selection import train_test_split
-
+# 3. Split dataset
 X_train, X_test, y_train, y_test = train_test_split(
-    X,
-    y,
-    test_size=0.2,
-    random_state=42,
-    stratify=y
-)
-```
-- **80%** → Training data
-- **20%** → Testing data
-
-## Feature Scaling
-```python
-from sklearn.preprocessing import StandardScaler
-
-scaler = StandardScaler()
-
-X_train_scaled = scaler.fit_transform(X_train)
-X_test_scaled = scaler.transform(X_test)
-```
-
-## Machine Learning Models
-The following models are implemented and compared:
-1. Logistic Regression
-2. K-Nearest Neighbors (KNN)
-3. Decision Tree
-4. Random Forest
-5. Support Vector Machine (SVM)
-6. Gradient Boosting
-
-### 1. Logistic Regression
-```python
-from sklearn.linear_model import LogisticRegression
-
-lr = LogisticRegression(max_iter=1000)
-lr.fit(X_train_scaled, y_train)
-y_pred_lr = lr.predict(X_test_scaled)
-```
-
-### 2. K-Nearest Neighbors
-```python
-from sklearn.neighbors import KNeighborsClassifier
-
-knn = KNeighborsClassifier(n_neighbors=5)
-knn.fit(X_train_scaled, y_train)
-y_pred_knn = knn.predict(X_test_scaled)
-```
-
-### 3. Decision Tree
-```python
-from sklearn.tree import DecisionTreeClassifier
-
-dt = DecisionTreeClassifier(random_state=42)
-dt.fit(X_train, y_train)
-y_pred_dt = dt.predict(X_test)
-```
-
-### 4. Random Forest
-```python
-from sklearn.ensemble import RandomForestClassifier
-
-rf = RandomForestClassifier(n_estimators=100, random_state=42)
-rf.fit(X_train, y_train)
-y_pred_rf = rf.predict(X_test)
-```
-
-### 5. Support Vector Machine
-```python
-from sklearn.svm import SVC
-
-svm = SVC(kernel="rbf")
-svm.fit(X_train_scaled, y_train)
-y_pred_svm = svm.predict(X_test_scaled)
-```
-
-### 6. Gradient Boosting
-```python
-from sklearn.ensemble import GradientBoostingClassifier
-
-gb = GradientBoostingClassifier(random_state=42)
-gb.fit(X_train, y_train)
-y_pred_gb = gb.predict(X_test)
-```
-
-## Model Evaluation
-The models are evaluated using:
-- Accuracy
-- Precision
-- Recall
-- F1-score
-- Confusion Matrix
-
-### Code
-```python
-from sklearn.metrics import (
-    accuracy_score,
-    precision_score,
-    recall_score,
-    f1_score
+    X, y, test_size=0.2, random_state=42, stratify=y
 )
 
+# 4. Feature scaling
+sc = StandardScaler()
+Xtr = sc.fit_transform(X_train)
+Xte = sc.transform(X_test)
+
+# 5. Classification models
 models = {
-    "Logistic Regression": y_pred_lr,
-    "KNN": y_pred_knn,
-    "Decision Tree": y_pred_dt,
-    "Random Forest": y_pred_rf,
-    "SVM": y_pred_svm,
-    "Gradient Boosting": y_pred_gb
+    'Logistic Regression': LogisticRegression(max_iter=1000),
+    'KNN': KNeighborsClassifier(n_neighbors=5),
+    'Decision Tree': DecisionTreeClassifier(random_state=42),
+    'Random Forest': RandomForestClassifier(random_state=42),
+    'SVM': SVC(kernel='rbf'),
+    'Gradient Boosting': GradientBoostingClassifier(random_state=42)
 }
 
-for name, prediction in models.items():
-    print(name)
-    print("Accuracy :", accuracy_score(y_test, prediction))
-    print("Precision:", precision_score(y_test, prediction))
-    print("Recall   :", recall_score(y_test, prediction))
-    print("F1 Score :", f1_score(y_test, prediction))
-    print()
+# 6. Training, prediction and evaluation
+predictions = {}
+
+for name, model in models.items():
+
+    if name in ['Decision Tree', 'Random Forest', 'Gradient Boosting']:
+        model.fit(X_train, y_train)
+        pred = model.predict(X_test)
+
+    else:
+        model.fit(Xtr, y_train)
+        pred = model.predict(Xte)
+
+    predictions[name] = pred
+
+    print("\n", name)
+    print("Accuracy :", accuracy_score(y_test, pred))
+    print("Precision:", precision_score(y_test, pred))
+    print("Recall   :", recall_score(y_test, pred))
+    print("F1 Score :", f1_score(y_test, pred))
+
+# 7. Confusion matrix
+cm = confusion_matrix(y_test, predictions['Random Forest'])
+
+sns.heatmap(cm, annot=True, fmt='d', cmap='Blues')
+plt.xlabel("Predicted")
+plt.ylabel("Actual")
+plt.title("Confusion Matrix - Random Forest")
+plt.show()
 ```
 
 ## Model Comparison
-<img width="591" height="191" alt="Model Comparison Output" src="https://github.com/user-attachments/assets/6bb058f3-4231-475d-92d1-2e64233ac6a0" />
+| Model | Accuracy | Precision | Recall | F1-Score |
+|---|---:|---:|---:|---:|
+| Logistic Regression | 80.98% | 76.19% | 91.43% | 83.12% |
+| KNN | 86.34% | 87.38% | 85.71% | 86.54% |
+| Decision Tree | 98.54% | 100.00% | 97.14% | 98.55% |
+| Random Forest | 100.00% | 100.00% | 100.00% | 100.00% |
+| SVM | 92.68% | 91.67% | 94.29% | 92.96% |
+| Gradient Boosting | 97.56% | 97.17% | 98.10% | 97.63% |
 
 ### Key Takeaways
 - **Higher Accuracy** → Better overall classification.
@@ -213,30 +158,16 @@ for name, prediction in models.items():
 
 > **Note:** For a medical prediction task, **recall** is particularly important because missing a patient who actually has the condition (false negative) is more critical than generating an extra positive prediction.
 
-## Confusion Matrix
-```python
-from sklearn.metrics import confusion_matrix
-import seaborn as sns
-import matplotlib.pyplot as plt
 
-cm = confusion_matrix(y_test, y_pred_rf)
-
-sns.heatmap(
-    cm,
-    annot=True,
-    fmt="d",
-    cmap="Blues"
-)
-
-plt.xlabel("Predicted")
-plt.ylabel("Actual")
-plt.title("Confusion Matrix - Random Forest")
-plt.show()
-```
 
 ## OUTPUT
 
-LINK: https://colab.research.google.com/drive/1i-9t2oTQqI2FSppZkAZarRn1TbYF6akw?usp=sharing
+<img width="623" height="623" alt="Screenshot 2026-12-21 011300" src="https://github.com/user-attachments/assets/89eaee2a-12d0-48b4-be59-e1a88cdf73a4" />
+<img width="602" height="566" alt="Screenshot 2026-12-21 011317" src="https://github.com/user-attachments/assets/69ba8f0e-066f-4033-b638-b43d41a98dff" />
+<img width="337" height="817" alt="Screenshot 2026-12-21 011310" src="https://github.com/user-attachments/assets/94fa6f1a-0e21-46b5-9aff-425f01d6c558" />
+
+
+OUTPUT LINK: https://colab.research.google.com/drive/1i-9t2oTQqI2FSppZkAZarRn1TbYF6akw?usp=sharing
 
 
 
